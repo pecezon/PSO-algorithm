@@ -47,14 +47,24 @@ def update_bests(particles, fitness_function, gbest=None, gbest_fit=float('inf')
             
     return gbest, gbest_fit
 
-def pso(fitness_function, domain, size=100, max_iter=1000):
+def pso(fitness_function, domain, size=100, max_iter=1000, return_history=False):
     particles = init_particles(size, domain)
     gbest, gbest_fit = update_bests(particles, fitness_function)
+    
+    history = []
+    
     for i in range(max_iter):
+        if return_history:
+            history.append([p['x'][:] for p in particles])
+            
         update_velocity(particles, gbest)
         update_position(particles, domain)
         gbest, gbest_fit = update_bests(particles, fitness_function, gbest, gbest_fit)
+        
+    if return_history:
+        return gbest, history
     return gbest
 
-print("Best position for Beale function: ", pso(beale_function, domain=[[-4.5, 4.5], [-4.5, 4.5]]))
-print("Best position for Sphere function: ", pso(sphere_function, domain=[[-100, 100], [-100, 100]]))
+if __name__ == '__main__':
+    print("Best position for Beale function: ", pso(beale_function, domain=[[-4.5, 4.5], [-4.5, 4.5]]))
+    print("Best position for Sphere function: ", pso(sphere_function, domain=[[-100, 100], [-100, 100]]))
