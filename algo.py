@@ -9,9 +9,9 @@ def beale_function(x):
 def init_particles(size, domain):
     particles = []
     for i in range(size):
-        x = [random.uniform(domain[0][0], domain[0][1]), random.uniform(domain[0][0], domain[0][1])]
+        x = [random.uniform(domain[0][0], domain[0][1]), random.uniform(domain[1][0], domain[1][1])]
         v = [random.uniform(-1, 1), random.uniform(-1, 1)]
-        particles.append({'x': x, 'v': v, 'pbest': x})
+        particles.append({'x': x, 'v': v, 'pbest': x[:], 'pbest_fit': float('inf')})
     return particles
 
 def update_velocity(particles, gbest, w=0.7, c1=1.5, c2=1.5):
@@ -34,23 +34,27 @@ def update_position(particles, domain):
         if particle['x'][1] > domain[1][1]:
             particle['x'][1] = domain[1][1]
 
-def update_bests(particles, fitness_function):
+def update_bests(particles, fitness_function, gbest=None, gbest_fit=float('inf')):
     for particle in particles:
-        if fitness_function(particle['x']) < fitness_function(particle['pbest']):
-            particle['pbest'] = particle['x']
-    gbest = particles[0]['pbest']
-    for particle in particles:
-        if fitness_function(particle['pbest']) < fitness_function(gbest):
-            gbest = particle['pbest']
-    return gbest
+        fit = fitness_function(particle['x'])
+        if fit < particle['pbest_fit']:
+            particle['pbest'] = particle['x'][:]
+            particle['pbest_fit'] = fit
+        
+        if particle['pbest_fit'] < gbest_fit:
+            gbest = particle['pbest'][:]
+            gbest_fit = particle['pbest_fit']
+            
+    return gbest, gbest_fit
 
-def pso(fitness_function, domain, size=300, max_iter=100000):
+def pso(fitness_function, domain, size=100, max_iter=1000):
     particles = init_particles(size, domain)
-    gbest = update_bests(particles, fitness_function)
+    gbest, gbest_fit = update_bests(particles, fitness_function)
     for i in range(max_iter):
         update_velocity(particles, gbest)
         update_position(particles, domain)
-        update_bests(particles, fitness_function)
+        gbest, gbest_fit = update_bests(particles, fitness_function, gbest, gbest_fit)
     return gbest
 
-print(pso(beale_function, domain=[[-4.5, 4.5], [-4.5, 4.5]]))
+print("Best position for Beale function: ", pso(beale_function, domain=[[-4.5, 4.5], [-4.5, 4.5]]))
+print("Best position for Sphere function: ", pso(sphere_function, domain=[[-100, 100], [-100, 100]]))
